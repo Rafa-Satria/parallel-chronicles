@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Royal Library — Parallel Chronicles</title>
+<link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Pirata+One&family=Cinzel+Decorative:wght@400;700;900&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { font-family: 'IM Fell English', Georgia, serif; background: #0c0a07; min-height: 100vh; color: #d4c4a8; overflow-x: hidden; }
+
+.bg-particles { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: hidden; }
+.particle { position: absolute; width: 2px; height: 2px; background: rgba(201,168,76,0.2); border-radius: 50%; animation: float 15s infinite ease-in-out; }
+@keyframes float { 0%,100% { transform: translateY(100vh) rotate(0deg); opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(-10vh) rotate(720deg); opacity: 0; } }
+.ambient-glow { position: fixed; top: -20%; left: 50%; transform: translateX(-50%); width: 600px; height: 600px; background: radial-gradient(circle, rgba(201,168,76,0.05) 0%, transparent 70%); pointer-events: none; z-index: 0; }
+
+.view { display: none; min-height: 100vh; }
+.view.active { display: block; animation: viewFade 0.5s ease; }
+@keyframes viewFade { from { opacity: 0; } to { opacity: 1; } }
+
+.library { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; padding: 50px 20px 70px; }
+.library-header { text-align: center; margin-bottom: 20px; animation: fadeInDown 1s ease; }
+@keyframes fadeInDown { from { opacity: 0; transform: translateY(-30px); } to { opacity: 1; transform: translateY(0); } }
+.library-crest { width: 70px; height: 70px; border: 2px solid #c9a84c; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 1.8em; color: #c9a84c; position: relative; animation: pulse 3s infinite ease-in-out; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 10px rgba(201,168,76,0.2); } 50% { box-shadow: 0 0 30px rgba(201,168,76,0.4); } }
+.library-title { font-family: 'UnifrakturMaguntia', cursive; font-size: 3em; color: #c9a84c; margin-bottom: 8px; text-shadow: 0 2px 20px rgba(201,168,76,0.3); letter-spacing: 2px; }
+.library-subtitle { font-family: 'Cinzel Decorative', serif; font-size: 0.95em; color: #8b7750; letter-spacing: 6px; text-transform: uppercase; }
+.header-divider { color: #c9a84c; font-size: 1.3em; letter-spacing: 12px; margin: 20px 0; opacity: 0.6; }
+
+.parallel-banner { text-align: center; margin-bottom: 50px; max-width: 600px; animation: fadeInUp 1.2s ease 0.3s both; }
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+.parallel-label { font-family: 'Cinzel Decorative', serif; font-size: 0.75em; color: #8b7750; letter-spacing: 5px; text-transform: uppercase; margin-bottom: 10px; }
+.parallel-text { color: #a09070; font-size: 0.95em; line-height: 1.7; font-style: italic; }
+.parallel-divider { color: #5c4a32; font-size: 1em; letter-spacing: 8px; margin: 15px 0; }
+.john-name { font-family: 'UnifrakturMaguntia', cursive; color: #c9a84c; font-size: 1.1em; }
+
+.bookshelf { display: flex; flex-wrap: wrap; justify-content: center; gap: 50px; max-width: 1200px; width: 100%; perspective: 1500px; }
+.book-card { position: relative; width: 240px; cursor: pointer; transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); transform-style: preserve-3d; animation: fadeInUp 0.8s ease backwards; }
+.book-card:nth-child(1) { animation-delay: 0.4s; }
+.book-card:nth-child(2) { animation-delay: 0.6s; }
+.book-card:nth-child(3) { animation-delay: 0.8s; }
+.book-card:hover { transform: translateY(-25px) scale(1.05); z-index: 10; }
+.book-card:hover .book-glow { opacity: 1; }
+
+.book-3d { position: relative; width: 200px; height: 300px; margin: 0 auto; transform-style: preserve-3d; }
+.book-face { position: absolute; backface-visibility: hidden; }
+
+/* ===== FRONT COVER ===== */
+.book-cover { 
+    width: 200px; height: 300px;
+    transform: translateZ(15px);
+    border-radius: 3px 8px 8px 3px; 
+    box-shadow: inset 0 0 30px rgba(0,0,0,0.5), 0 10px 30px rgba(0,0,0,0.4); 
+    display: flex; flex-direction: column; align-items: center; justify-content: center; 
+    padding: 20px; text-align: center; border: 1px solid; 
+    overflow: hidden; 
+}
+.book-cover::before { content: ''; position: absolute; top: 10px; left: 10px; right: 10px; bottom: 10px; border: 1px solid; border-radius: 2px; pointer-events: none; opacity: 0.3; }
+
+/* ===== SPINE (left edge) ===== */
+.book-spine { 
+    width: 30px; height: 300px;
+    transform: rotateY(-90deg) translateZ(15px);
+    left: 0; top: 0;
+    border-radius: 3px 0 0 3px; 
+    box-shadow: inset -2px 0 5px rgba(0,0,0,0.5); 
+}
+.book-spine::before { content: ''; position: absolute; top: 20px; left: 8px; width: 14px; height: 3px; border-radius: 1px; box-shadow: 0 30px 0, 0 60px 0, 0 90px 0, 0 120px 0, 0 150px 0, 0 180px 0, 0 210px 0; }
+
+/* ===== PAGES (right edge) ===== */
+.book-pages { 
+    width: 30px; height: 294px;
+    top: 3px;
+    transform: rotateY(90deg) translateZ(185px);
+    left: 0; top: 3px;
+    border-radius: 0 5px 5px 0; 
+    box-shadow: inset 2px 0 5px rgba(0,0,0,0.1); 
+}
+.book-pages::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: repeating-linear-gradient(to bottom, transparent, transparent 3px, rgba(0,0,0,0.1) 3px, rgba(0,0,0,0.1) 4px); }
+
+/* ===== BACK COVER ===== */
+.book-back {
+    width: 200px; height: 300px;
+    transform: translateZ(-15px) rotateY(180deg);
+    border-radius: 8px 3px 3px 8px;
+    box-shadow: inset 0 0 30px rgba(0,0,0,0.5);
+}
+
+/* ===== PAGES - TOP EDGE ===== */
+.book-pages-top {
+    width: 200px; height: 30px;
+    background: linear-gradient(180deg, #f5f0e8 0%, #e8e0d0 50%, #f5f0e8 100%);
+    transform: rotateX(90deg) translateZ(15px);
+    left: 0; top: 0;
+    border-radius: 2px;
+}
+
+/* ===== PAGES - BOTTOM EDGE ===== */
+.book-pages-bottom {
+    width: 200px; height: 30px;
+    background: linear-gradient(180deg, #f5f0e8 0%, #e8e0d0 50%, #f5f0e8 100%);
+    transform: rotateX(-90deg) translateZ(285px);
+    left: 0; top: 0;
+    border-radius: 2px;
+}
+
+.book-crest-small { font-size: 2em; margin-bottom: 15px; text-shadow: 0 0 10px; }
+.book-title { font-size: 1.3em; line-height: 1.3; margin-bottom: 10px; text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+.book-author { font-family: 'Cinzel Decorative', serif; font-size: 0.65em; letter-spacing: 2px; margin-bottom: 20px; }
+.book-year { font-family: 'Cinzel Decorative', serif; font-size: 0.7em; letter-spacing: 3px; }
+.book-divider { font-size: 0.9em; letter-spacing: 6px; margin: 10px 0; opacity: 0.5; }
+.book-glow { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 250px; height: 350px; pointer-events: none; opacity: 0; transition: opacity 0.5s ease; z-index: -1; }
+.book-info { text-align: center; margin-top: 25px; opacity: 0; transform: translateY(10px); transition: all 0.4s ease; }
+.book-card:hover .book-info { opacity: 1; transform: translateY(0); }
+.book-genre { font-family: 'Cinzel Decorative', serif; font-size: 0.75em; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 5px; }
+.book-pages-count { font-size: 0.85em; font-style: italic; }
+.read-btn { display: inline-block; margin-top: 12px; padding: 8px 24px; background: transparent; border: 1px solid; font-family: 'Cinzel Decorative', serif; font-size: 0.8em; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; border-radius: 3px; transition: all 0.3s ease; }
+.read-btn:hover { box-shadow: 0 0 20px; }
+
+.shelf-line { width: 100%; max-width: 1100px; height: 20px; background: linear-gradient(to bottom, #2a1a0f, #1a0f08); border-radius: 0 0 5px 5px; margin-top: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); position: relative; }
+.shelf-line::before { content: ''; position: absolute; top: -5px; left: 0; right: 0; height: 5px; background: linear-gradient(to bottom, #5c3a1e, #2a1a0f); border-radius: 2px; }
+.library-footer { margin-top: 50px; text-align: center; color: #5c4a32; font-size: 0.85em; font-style: italic; letter-spacing: 1px; }
+.footer-ornament { color: #c9a84c; font-size: 1.2em; letter-spacing: 8px; margin-bottom: 10px; opacity: 0.5; }
+
+.book-medieval .book-cover { background: linear-gradient(135deg, #2a1a0f 0%, #3d2817 50%, #2a1a0f 100%); border-color: #5c3a1e; color: #c9a84c; }
+.book-medieval .book-cover::before { border-color: rgba(201,168,76,0.3); }
+.book-medieval .book-spine { background: linear-gradient(to right, #1a0f08, #3d2817, #1a0f08); }
+.book-medieval .book-spine::before { background: #c9a84c; box-shadow: 0 30px 0 #c9a84c, 0 60px 0 #c9a84c, 0 90px 0 #c9a84c, 0 120px 0 #c9a84c, 0 150px 0 #c9a84c, 0 180px 0 #c9a84c, 0 210px 0 #c9a84c; }
+.book-medieval .book-pages { background: linear-gradient(to right, #c4b896 0%, #e8dcc8 30%, #d4c8a8 60%, #c4b896 100%); }
+.book-medieval .book-crest-small { color: #c9a84c; text-shadow: 0 0 10px rgba(201,168,76,0.3); }
+.book-medieval .book-title { font-family: 'UnifrakturMaguntia', cursive; color: #c9a84c; }
+.book-medieval .book-author { color: #8b7750; }
+.book-medieval .book-year { color: #5c4a32; }
+.book-medieval .book-divider { color: #c9a84c; }
+.book-medieval .book-glow { background: radial-gradient(ellipse, rgba(201,168,76,0.15) 0%, transparent 70%); }
+.book-medieval .book-genre { color: #c9a84c; }
+.book-medieval .book-pages-count { color: #8b7750; }
+.book-medieval .read-btn { border-color: #c9a84c; color: #c9a84c; }
+.book-medieval .read-btn:hover { background: #c9a84c; color: #0c0a07; }
+
+.book-pirate .book-cover { background: linear-gradient(135deg, #0f1a2a 0%, #1a2a3a 50%, #0f1a2a 100%); border-color: #2a3a4a; color: #6b8cae; }
+.book-pirate .book-cover::before { border-color: rgba(107,140,174,0.3); }
+.book-pirate .book-spine { background: linear-gradient(to right, #0a0f16, #1a2a3a, #0a0f16); }
+.book-pirate .book-spine::before { background: #6b8cae; box-shadow: 0 30px 0 #6b8cae, 0 60px 0 #6b8cae, 0 90px 0 #6b8cae, 0 120px 0 #6b8cae, 0 150px 0 #6b8cae, 0 180px 0 #6b8cae, 0 210px 0 #6b8cae; }
+.book-pirate .book-pages { background: linear-gradient(to right, #a8b4c0 0%, #c8d0d8 30%, #b8c4d0 60%, #a8b4c0 100%); }
+.book-pirate .book-crest-small { color: #6b8cae; text-shadow: 0 0 10px rgba(107,140,174,0.3); }
+.book-pirate .book-title { font-family: 'Pirata One', cursive; color: #6b8cae; }
+.book-pirate .book-author { color: #4a6078; }
+.book-pirate .book-year { color: #3a5068; }
+.book-pirate .book-divider { color: #6b8cae; }
+.book-pirate .book-glow { background: radial-gradient(ellipse, rgba(107,140,174,0.15) 0%, transparent 70%); }
+.book-pirate .book-genre { color: #6b8cae; }
+.book-pirate .book-pages-count { color: #4a6078; }
+.book-pirate .read-btn { border-color: #6b8cae; color: #6b8cae; }
+.book-pirate .read-btn:hover { background: #6b8cae; color: #070a0f; }
+
+.locked-book { cursor: default; }
+.locked-book .book-3d { cursor: not-allowed; }
+.locked-book .book-cover { background: #000 !important; border-color: #1a1a1a; box-shadow: inset 0 0 40px rgba(0,0,0,1), 0 10px 30px rgba(0,0,0,0.8); color: #333; }
+.locked-book .book-cover::before { border-color: rgba(80,80,80,0.15); }
+.locked-book .book-spine { background: linear-gradient(to right, #000, #0a0a0a, #000) !important; }
+.locked-book .book-spine::before { background: #333 !important; box-shadow: 0 30px 0 #333, 0 60px 0 #333, 0 90px 0 #333, 0 120px 0 #333, 0 150px 0 #333, 0 180px 0 #333, 0 210px 0 #333 !important; }
+.locked-book .book-pages { background: linear-gradient(to right, #1a1a1a 0%, #2a2a2a 30%, #1a1a1a 100%); }
+.locked-book .book-pages::before { background: repeating-linear-gradient(to bottom, transparent, transparent 3px, rgba(40,40,40,0.3) 3px, rgba(40,40,40,0.3) 4px); }
+.locked-book .book-crest-small { color: #444; text-shadow: none; }
+.locked-book .book-title { color: #555; text-shadow: none; }
+.locked-book .book-author { color: #333; }
+.locked-book .book-year { color: #222; }
+.locked-book .book-divider { color: #333; opacity: 0.3; }
+.locked-book:hover { transform: translateY(-25px) scale(1.05); z-index: 10; }
+.locked-book:hover .book-glow { opacity: 1; }
+.locked-book:hover .book-info { opacity: 0; }
+.lock-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 5; pointer-events: none; }
+.lock-icon { font-size: 3.5em; color: #444; margin-bottom: 15px; filter: drop-shadow(0 0 8px rgba(100,100,100,0.2)); animation: lockPulse 2.5s infinite ease-in-out; }
+@keyframes lockPulse { 0%,100% { opacity: 0.4; transform: scale(1); } 50% { opacity: 0.7; transform: scale(1.05); } }
+.lock-chain { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); width: 4px; height: 40px; background: linear-gradient(to bottom, #333, #1a1a1a); border-radius: 2px; }
+.lock-chain::before { content: ''; position: absolute; top: -8px; left: 50%; transform: translateX(-50%); width: 16px; height: 16px; border: 3px solid #333; border-radius: 50%; background: transparent; }
+.locked-label { font-family: 'Cinzel Decorative', serif; font-size: 0.65em; color: #444; letter-spacing: 4px; text-transform: uppercase; margin-top: 10px; }
+.locked-book .book-glow { background: radial-gradient(ellipse, rgba(80,80,80,0.08) 0%, transparent 70%); }
+
+.reader-view { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 40px 20px 60px; }
+.reader-header { text-align: center; margin-bottom: 40px; animation: fadeInDown 0.6s ease; }
+.back-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 20px; background: transparent; border: 1px solid; font-family: 'Cinzel Decorative', serif; font-size: 0.8em; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; border-radius: 3px; transition: all 0.3s ease; text-decoration: none; margin-bottom: 25px; }
+.book-crest { width: 60px; height: 60px; border: 2px solid; border-radius: 50%; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; font-size: 1.5em; }
+.reader-title { font-size: 2.2em; margin-bottom: 5px; text-shadow: 0 2px 15px; }
+.reader-subtitle { font-family: 'Cinzel Decorative', serif; font-size: 0.85em; letter-spacing: 4px; text-transform: uppercase; }
+.reader-divider { font-size: 1.2em; letter-spacing: 10px; margin: 15px 0; opacity: 0.5; }
+
+.book-container { width: 100%; max-width: 750px; perspective: 2000px; }
+.book-outer { border-radius: 4px 12px 12px 4px; padding: 12px 18px 12px 25px; position: relative; transform-style: preserve-3d; }
+.book-outer::before { content: ''; position: absolute; left: 20px; top: 12px; bottom: 12px; width: 3px; border-radius: 2px; }
+.book-outer::after { content: ''; position: absolute; left: 8px; top: 18px; bottom: 18px; width: 6px; border-radius: 3px; }
+
+.pages-inner { border-radius: 2px 8px 8px 2px; padding: 35px 45px; position: relative; min-height: 550px; }
+.pages-inner::before { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; border-radius: 2px 8px 8px 2px; }
+.pages-inner::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 25px; pointer-events: none; }
+
+.book-page { display: none; animation: fadeIn 0.6s ease; }
+.book-page.active { display: block; }
+.page-num { position: absolute; bottom: 12px; right: 45px; font-family: 'Cinzel Decorative', serif; font-size: 0.8em; font-variant-numeric: oldstyle-nums; }
+
+.cover-inner { text-align: center; padding-top: 50px; }
+.cover-orn { font-size: 2.5em; margin-bottom: 15px; letter-spacing: 5px; }
+.cover-title-big { font-size: 2.8em; margin-bottom: 8px; line-height: 1.2; }
+.cover-sub { font-family: 'Cinzel Decorative', serif; font-size: 1em; letter-spacing: 4px; margin-bottom: 30px; }
+.cover-div { font-size: 1.3em; letter-spacing: 10px; margin: 25px 0; }
+.cover-crest-lg { width: 70px; height: 70px; border: 3px solid; border-radius: 50%; margin: 25px auto; display: flex; align-items: center; justify-content: center; font-size: 1.8em; position: relative; }
+.cover-crest-lg::before, .cover-crest-lg::after { position: absolute; font-size: 0.5em; }
+.cover-crest-lg::before { top: -12px; } .cover-crest-lg::after { bottom: -12px; }
+.cover-yr { font-family: 'Cinzel Decorative', serif; font-size: 0.9em; margin-top: 40px; }
+
+.chap-header { text-align: center; margin-bottom: 25px; }
+.chap-num { font-family: 'Cinzel Decorative', serif; font-size: 0.85em; letter-spacing: 5px; text-transform: uppercase; margin-bottom: 8px; }
+.chap-title { font-size: 1.8em; margin-bottom: 12px; }
+.chap-orn { font-size: 1.1em; letter-spacing: 8px; }
+.drop-cap::first-letter { font-size: 3.2em; float: left; line-height: 0.8; padding-right: 8px; padding-top: 4px; }
+.story-p { line-height: 1.85; margin-bottom: 16px; text-align: justify; font-size: 1.05em; }
+.divider-line { text-align: center; margin: 25px 0; font-size: 1.1em; letter-spacing: 8px; }
+.the-end-inner { text-align: center; padding-top: 80px; }
+.end-orn { font-size: 2.2em; margin-bottom: 20px; }
+.end-text-big { font-size: 2.2em; margin-bottom: 15px; }
+.end-sub { font-family: 'Cinzel Decorative', serif; font-size: 0.9em; letter-spacing: 3px; }
+
+.nav-box { display: flex; justify-content: space-between; align-items: center; margin-top: 25px; padding-top: 18px; position: relative; z-index: 2; }
+.nav-btn-inner { font-family: 'Cinzel Decorative', serif; padding: 10px 25px; font-size: 0.85em; cursor: pointer; border-radius: 4px; transition: all 0.3s ease; letter-spacing: 2px; text-transform: uppercase; border: 2px solid; }
+.nav-btn-inner:hover:not(:disabled) { box-shadow: 0 4px 15px rgba(0,0,0,0.3); transform: translateY(-2px); }
+.nav-btn-inner:disabled { opacity: 0.3; cursor: not-allowed; }
+.page-ind { font-family: 'Cinzel Decorative', serif; font-size: 0.85em; letter-spacing: 2px; }
+
+.theme-medieval .back-btn { border-color: #c9a84c; color: #c9a84c; }
+.theme-medieval .back-btn:hover { background: #c9a84c; color: #0d0b08; box-shadow: 0 0 20px rgba(201,168,76,0.3); }
+.theme-medieval .book-crest { border-color: #c9a84c; color: #c9a84c; }
+.theme-medieval .reader-title { font-family: 'UnifrakturMaguntia', cursive; color: #c9a84c; text-shadow: 0 2px 15px rgba(201,168,76,0.2); }
+.theme-medieval .reader-subtitle { color: #8b7750; }
+.theme-medieval .reader-divider { color: #c9a84c; }
+.theme-medieval .book-outer { background: #3d2817; box-shadow: 0 0 0 2px #1a0f08, 0 0 0 4px #5c3a1e, 0 0 0 6px #1a0f08, 0 20px 60px rgba(0,0,0,0.8), inset 0 0 80px rgba(0,0,0,0.4); }
+.theme-medieval .book-outer::before { background: #1a0f08; box-shadow: 1px 0 0 #5c3a1e, 2px 0 0 #1a0f08, 3px 0 0 #3d2817; }
+.theme-medieval .book-outer::after { background: repeating-linear-gradient(to bottom, #2a1a0f 0px, #2a1a0f 8px, #1a0f08 8px, #1a0f08 10px); }
+.theme-medieval .pages-inner { background: #e8dcc8; box-shadow: inset -5px 0 15px rgba(0,0,0,0.1), inset 0 0 40px rgba(139,119,80,0.15); }
+.theme-medieval .pages-inner::before { background: repeating-linear-gradient(to bottom, transparent, transparent 28px, rgba(139,119,80,0.08) 28px, rgba(139,119,80,0.08) 29px); }
+.theme-medieval .pages-inner::after { background: linear-gradient(to right, rgba(0,0,0,0.08), transparent); }
+.theme-medieval .page-num { color: #8b7750; }
+.theme-medieval .cover-orn { color: #8b6914; }
+.theme-medieval .cover-title-big { font-family: 'UnifrakturMaguntia', cursive; color: #2a1a0f; text-shadow: 1px 1px 0 rgba(139,119,80,0.3); }
+.theme-medieval .cover-sub { color: #5c4a32; }
+.theme-medieval .cover-div { color: #8b6914; }
+.theme-medieval .cover-crest-lg { border-color: #8b6914; color: #8b6914; }
+.theme-medieval .cover-crest-lg::before, .theme-medieval .cover-crest-lg::after { content: '✦'; color: #8b6914; }
+.theme-medieval .cover-yr { color: #8b7750; }
+.theme-medieval .chap-num { color: #8b6914; }
+.theme-medieval .chap-title { font-family: 'UnifrakturMaguntia', cursive; color: #2a1a0f; }
+.theme-medieval .chap-orn { color: #8b6914; }
+.theme-medieval .drop-cap::first-letter { font-family: 'UnifrakturMaguntia', cursive; color: #8b6914; }
+.theme-medieval .story-p { color: #2a1a0f; }
+.theme-medieval .divider-line { color: #8b6914; }
+.theme-medieval .end-orn { color: #8b6914; }
+.theme-medieval .end-text-big { font-family: 'UnifrakturMaguntia', cursive; color: #2a1a0f; }
+.theme-medieval .end-sub { color: #5c4a32; }
+.theme-medieval .nav-box { border-top: 1px solid rgba(139,119,80,0.3); }
+.theme-medieval .nav-btn-inner { background: #3d2817; color: #c9a84c; border-color: #5c3a1e; }
+.theme-medieval .nav-btn-inner:hover:not(:disabled) { background: #5c3a1e; color: #e8dcc8; }
+.theme-medieval .nav-btn-inner::before { content: '❧'; margin-right: 6px; font-size: 0.8em; }
+.theme-medieval .nav-btn-inner.next::before { content: ''; margin-right: 0; }
+.theme-medieval .nav-btn-inner.next::after { content: '❧'; margin-left: 6px; font-size: 0.8em; }
+.theme-medieval .page-ind { color: #8b7750; }
+
+.theme-pirate .back-btn { border-color: #6b8cae; color: #6b8cae; }
+.theme-pirate .back-btn:hover { background: #6b8cae; color: #070a0f; box-shadow: 0 0 20px rgba(107,140,174,0.3); }
+.theme-pirate .book-crest { border-color: #6b8cae; color: #6b8cae; }
+.theme-pirate .reader-title { font-family: 'Pirata One', cursive; color: #6b8cae; text-shadow: 0 2px 15px rgba(107,140,174,0.2); letter-spacing: 1px; }
+.theme-pirate .reader-subtitle { color: #4a6078; }
+.theme-pirate .reader-divider { color: #6b8cae; }
+.theme-pirate .book-outer { background: #1a2332; box-shadow: 0 0 0 2px #0a0f16, 0 0 0 4px #2a3a4a, 0 0 0 6px #0a0f16, 0 20px 60px rgba(0,0,0,0.8), inset 0 0 80px rgba(0,0,0,0.5); }
+.theme-pirate .book-outer::before { background: #0a0f16; box-shadow: 1px 0 0 #2a3a4a, 2px 0 0 #0a0f16, 3px 0 0 #1a2332; }
+.theme-pirate .book-outer::after { background: repeating-linear-gradient(to bottom, #1a2332 0px, #1a2332 8px, #0a0f16 8px, #0a0f16 10px); }
+.theme-pirate .pages-inner { background: #c8d0d8; box-shadow: inset -5px 0 15px rgba(0,0,0,0.15), inset 0 0 40px rgba(80,100,120,0.1); }
+.theme-pirate .pages-inner::before { background: repeating-linear-gradient(to bottom, transparent, transparent 28px, rgba(80,100,120,0.06) 28px, rgba(80,100,120,0.06) 29px); }
+.theme-pirate .pages-inner::after { background: linear-gradient(to right, rgba(0,0,0,0.1), transparent); }
+.theme-pirate .page-num { color: #5a7088; }
+.theme-pirate .cover-orn { color: #4a6078; }
+.theme-pirate .cover-title-big { font-family: 'Pirata One', cursive; color: #1a2332; text-shadow: 1px 1px 0 rgba(100,120,140,0.3); }
+.theme-pirate .cover-sub { color: #3a5068; }
+.theme-pirate .cover-div { color: #4a6078; }
+.theme-pirate .cover-crest-lg { border-color: #4a6078; color: #4a6078; }
+.theme-pirate .cover-crest-lg::before, .theme-pirate .cover-crest-lg::after { content: '⚓'; color: #4a6078; }
+.theme-pirate .cover-yr { color: #5a7088; }
+.theme-pirate .chap-num { color: #4a6078; }
+.theme-pirate .chap-title { font-family: 'Pirata One', cursive; color: #1a2332; }
+.theme-pirate .chap-orn { color: #4a6078; }
+.theme-pirate .drop-cap::first-letter { font-family: 'Pirata One', cursive; color: #4a6078; }
+.theme-pirate .story-p { color: #1a2332; }
+.theme-pirate .divider-line { color: #4a6078; }
+.theme-pirate .end-orn { color: #4a6078; }
+.theme-pirate .end-text-big { font-family: 'Pirata One', cursive; color: #1a2332; }
+.theme-pirate .end-sub { color: #3a5068; }
+.theme-pirate .nav-box { border-top: 1px solid rgba(80,100,120,0.3); }
+.theme-pirate .nav-btn-inner { background: #1a2332; color: #6b8cae; border-color: #2a3a4a; }
+.theme-pirate .nav-btn-inner:hover:not(:disabled) { background: #2a3a4a; color: #c8d0d8; }
+.theme-pirate .nav-btn-inner::before { content: '⚓'; margin-right: 6px; font-size: 0.8em; }
+.theme-pirate .nav-btn-inner.next::before { content: ''; margin-right: 0; }
+.theme-pirate .nav-btn-inner.next::after { content: '⚓'; margin-left: 6px; font-size: 0.8em; }
+.theme-pirate .page-ind { color: #5a7088; }
+
+@media (max-width: 768px) {
+.library-title { font-size: 2em; }
+.bookshelf { gap: 30px; }
+.book-card { width: 200px; }
+.book-3d { width: 160px; height: 240px; }
+.book-pages { height: 234px; width: 12px; transform: rotateY(90deg) translateZ(148px); }
+.book-spine { width: 24px; }
+.book-spine::before { left: 6px; width: 12px; }
+.book-title { font-size: 1em; }
+.book-info { opacity: 1; transform: translateY(0); }
+.lock-icon { font-size: 2.5em; }
+.parallel-banner { padding: 0 15px; }
+.book-outer { padding: 10px 12px 10px 20px; }
+.pages-inner { padding: 25px 30px; min-height: 450px; }
+.cover-title-big { font-size: 2em; }
+.chap-title { font-size: 1.4em; }
+.nav-btn-inner { padding: 8px 18px; font-size: 0.75em; }
+.reader-title { font-size: 1.6em; }
+}
+</style>
+<base target="_blank">
+<base target="_blank">
+</head>
+<body>
+
+<div class="bg-particles" id="particles"></div>
+<div class="ambient-glow"></div>
+
+<!-- ===== VIEW 1: LIBRARY ===== -->
+<div class="view active" id="view-library">
+<div class="library">
+<header class="library-header">
+<div class="library-crest">⚜</div>
+<h1 class="library-title">The Royal Library</h1>
+<p class="library-subtitle">Parallel Chronicles</p>
+<div class="header-divider">✦ ✦ ✦</div>
+</header>
+<div class="parallel-banner">
+<p class="parallel-label">Two Worlds. One Soul.</p>
+<p class="parallel-text">The same man, born into different eras. In one world, he wears armor and serves a king. In the other, he sails the seas and chases treasure. Same heart. Same wounds. Same pattern of chasing ghosts and calling it love.</p>
+<div class="parallel-divider">⚔ ⚓ ⚔</div>
+<p class="parallel-text"><span class="john-name">Sir John of Thornwick</span> — the knight who learned to wear armor before he learned to wear his own heart.</p>
+<p class="parallel-text" style="margin-top:8px"><span class="john-name">Captain John of Thornwick</span> — the pirate who chased ghosts across the seven seas and called it love.</p>
+</div>
+<div class="bookshelf">
+<div class="book-card book-medieval" onclick="openBook('medieval')">
+<div class="book-glow"></div>
+<div class="book-3d">
+<div class="book-face book-spine"></div>
+<div class="book-face book-cover">
+<div class="book-crest-small">⚔</div>
+<div class="book-divider">❧ ❧ ❧</div>
+<h3 class="book-title">The Story of<br>Sir John of<br>Thornwick</h3>
+<p class="book-author">A Knight's Chronicle</p>
+<div class="book-divider">❧ ❧ ❧</div>
+<p class="book-year">Anno Domini<br>MCCXCVI</p>
+</div>
+<div class="book-face book-pages"></div>
+<div class="book-face book-back"></div>
+</div>
+<div class="book-info">
+<p class="book-genre">Medieval Fantasy</p>
+<p class="book-pages-count">7 pages · 4 Parts</p>
+<button class="read-btn">Read Volume</button>
+</div>
+</div>
+<div class="book-card book-pirate" onclick="openBook('pirate')">
+<div class="book-glow"></div>
+<div class="book-3d">
+<div class="book-face book-spine"></div>
+<div class="book-face book-cover">
+<div class="book-crest-small">⚓</div>
+<div class="book-divider">≋ ≋ ≋</div>
+<h3 class="book-title">The Story of<br>Captain John of<br>Thornwick</h3>
+<p class="book-author">A Pirate's Log</p>
+<div class="book-divider">≋ ≋ ≋</div>
+<p class="book-year">Anno Domini<br>MDCCXXIV</p>
+</div>
+<div class="book-face book-pages"></div>
+<div class="book-face book-back"></div>
+</div>
+<div class="book-info">
+<p class="book-genre">Pirate Adventure</p>
+<p class="book-pages-count">9 pages · 2 Parts</p>
+<button class="read-btn">Read Volume</button>
+</div>
+</div>
+<div class="book-card locked-book">
+<div class="book-glow"></div>
+<div class="book-3d">
+<div class="lock-chain"></div>
+<div class="book-face book-spine"></div>
+<div class="book-face book-cover">
+<div class="lock-overlay">
+<div class="lock-icon">🔒</div>
+<p class="locked-label">Sealed</p>
+</div>
+<div class="book-crest-small" style="opacity:0.15">?</div>
+<div class="book-divider" style="opacity:0.1">❧ ❧ ❧</div>
+<h3 class="book-title" style="opacity:0.2">?????<br>?????</h3>
+<p class="book-author" style="opacity:0.1">Unknown</p>
+<div class="book-divider" style="opacity:0.1">❧ ❧ ❧</div>
+<p class="book-year" style="opacity:0.1">Anno Domini<br>????</p>
+</div>
+<div class="book-face book-pages"></div>
+<div class="book-face book-back"></div>
+</div>
+<div class="book-info">
+<p class="book-genre" style="color:#444">Forbidden</p>
+<p class="book-pages-count" style="color:#333">Locked · Inaccessible</p>
+</div>
+</div>
+</div>
+<div class="shelf-line"></div>
+<footer class="library-footer">
+<div class="footer-ornament">❦ ❦ ❦</div>
+<p>Two worlds. One soul. Infinite what-ifs.</p>
+<p style="margin-top:5px;font-size:0.8em">More volumes shall be added as the scribes complete their work</p>
+</footer>
+</div>
+</div>
+
+<!-- ===== VIEW 2: MEDIEVAL READER ===== -->
+<div class="view" id="view-medieval">
+<div class="reader-view theme-medieval">
+<header class="reader-header">
+<button class="back-btn" onclick="backToLibrary()">← Return to Library</button>
+<div class="book-crest">⚔</div>
+<h1 class="reader-title">The Story of Sir John of Thornwick</h1>
+<p class="reader-subtitle">A Knight's Chronicle</p>
+<div class="reader-divider">✦ ✦ ✦</div>
+</header>
+<div class="book-container">
+<div class="book-outer">
+<div class="pages-inner" id="medieval-pages">
+
+<div class="book-page active" data-mpage="1">
+<div class="cover-inner">
+<div class="cover-orn">❦ ❦ ❦</div>
+<div class="cover-crest-lg">⚔</div>
+<h1 class="cover-title-big">The Story of<br>Sir John of Thornwick</h1>
+<p class="cover-sub">A Knight's Chronicle</p>
+<div class="cover-div">✦ ✦ ✦</div>
+<p style="color:#5c4a32;font-style:italic;font-size:0.9em">Being the True Account of a Man Who Wore Armor<br>Before He Learned to Wear His Own Heart</p>
+<div class="cover-div">✦ ✦ ✦</div>
+<p class="cover-yr">Anno Domini MCCXCVI</p>
+<div class="cover-orn" style="margin-top:30px">❦ ❦ ❦</div>
+</div>
+<div class="page-num">i</div>
+</div>
+
+<div class="book-page" data-mpage="2">
+<div class="chap-header">
+<p class="chap-num">Part the First</p>
+<h2 class="chap-title">Edith</h2>
+<div class="chap-orn">❧ ❧ ❧</div>
+</div>
+<p class="story-p drop-cap">John grew up in a small village called Millbrook. When he was twelve, there was a girl named Edith. She found reasons to be near him in the town square, laughed at his jokes even when they weren't funny. She liked him. And deep down, he liked her too.</p>
+<p class="story-p">One day he told a friend. The friend told everyone. Edith heard. She confronted him by the well, and he panicked. Denied everything. Said she misunderstood. Her face didn't show anger — just the collapse of something she'd been hoping for.</p>
+<p class="story-p">Later, by the mill, she tried again.</p>
+<p class="story-p"><em>"John, can I tell you something?"</em></p>
+<p class="story-p"><em>"Sure."</em></p>
+<p class="story-p">She hesitated. The water rushed. The wheel turned.</p>
+<p class="story-p"><em>"Never mind."</em></p>
+<p class="story-p"><em>"Okay,"</em> he said. And he walked away, not knowing he'd closed a door that would never open again.</p>
+<p class="story-p">Not long after, John was drafted into the knights. Twelve years old, taken from Millbrook to train in strength, in discipline, in coldness. He learned to wear armor before he learned to wear his own heart.</p>
+<div class="page-num">1</div>
+</div>
+
+<div class="book-page" data-mpage="3">
+<div class="chap-header">
+<p class="chap-num">Part the Second</p>
+<h2 class="chap-title">Mireya</h2>
+<div class="chap-orn">❧ ❧ ❧</div>
+</div>
+<p class="story-p drop-cap">By thirty, John was one of the highest-ranked knights in the realm. He served in the palace of Ashmere, not for glory, but for escape. The training had made him strong. It had also made him lonely.</p>
+<p class="story-p">There, in the court of Ashmere, he met Mireya. A princess. Beautiful, intense, possessive. She teased him first. Poked at his armor. He, surprised to be seen, played along. They spent time together in private chambers of the castle. She opened up first — talked about her cold parents, the loneliness of towers, the weight of crowns. He matched her. Same wounds, same need for connection. They grew close. She put him on a pedestal, and he — desperate for light — let her.</p>
+<p class="story-p">But he wasn't faithful to that light. When loneliness came back, he sought other chambers, other voices, other women of the court. He hid it carefully, strategically, like a thief.</p>
+<p class="story-p">She knew anyway. No evidence. No proof. Just intuition — the kind you develop when you've studied someone's rhythm, their tone, the way they show up. She had him kicked out of the palace. Banished from the kingdom. Erased like he'd never existed.</p>
+<div class="page-num">2</div>
+</div>
+
+<div class="book-page" data-mpage="4">
+<div class="chap-header">
+<p class="chap-num">Part the Third</p>
+<h2 class="chap-title">Doxy</h2>
+<div class="chap-orn">❧ ❧ ❧</div>
+</div>
+<p class="story-p drop-cap">After leaving Ashmere, John was hollow. A vessel of loneliness looking for any warmth to fill it. And then — Doxy.</p>
+<p class="story-p">A sorceress of the gothic arts. Beautiful in the way of ravens and moonlight, but dangerous. She could fight. She had spells for self-defense, blades hidden in her boots, a stare that could freeze a man where he stood. John liked her face. She liked his personality. But he didn't believe she could actually want him. <em>"Surely she'll leave,"</em> he thought. <em>"They always leave."</em></p>
+<p class="story-p">So he performed indifference. Treated her like a companion, nothing more.</p>
+<p class="story-p">They fought monsters together. Side by side in the dark forests, back to back in caves, protecting each other from things with too many teeth. She saved his life more than once. He saved hers too, though he'd never admit it mattered. When the rain came, they retreated to her house — John stayed there often, too often, telling himself it was just convenient. They talked. They laughed. They were in the moment, the kind of moments that feel like they could stretch forever.</p>
+<p class="story-p">But he was using her. Every smile, every midnight conversation, every shared silence — it was all to forget Mireya. Doxy was his rebound, his bandage, his proof that he could still be wanted even when he felt worthless.</p>
+<div class="page-num">3</div>
+</div>
+
+<div class="book-page" data-mpage="5">
+<div class="chap-header">
+<p class="chap-num">Part the Third</p>
+<h2 class="chap-title">Doxy <span style="font-size:0.6em;color:#8b7750">— continued</span></h2>
+<div class="chap-orn">❧ ❧ ❧</div>
+</div>
+<p class="story-p drop-cap">She fell for him anyway. Fell hard. Waited for him to see her, to choose her, to say something real. He never did. Just kept taking her warmth, kept calling her friend, kept pretending the rain talks meant nothing.</p>
+<p class="story-p">Then one morning, she was gone. Moved to another place. No note, no goodbye, no closure. Just an empty house and the ghost of someone who had finally learned that John would never meet her where she stood.</p>
+<p class="story-p">Not long after Doxy left, John returned to Ashmere. Infiltrated the castle at night. Charmed his way back to Mireya. She took him back, against her better judgment. But it didn't last two months. She saw through him now — the charm was thinner, the wounds deeper. She sent him away again. This time for good.</p>
+<p class="story-p">John was sent to another kingdom. Far from Ashmere. Far from everyone he'd tried to love.</p>
+<div class="page-num">4</div>
+</div>
+
+<div class="book-page" data-mpage="6">
+<div class="chap-header">
+<p class="chap-num">Part the Fourth</p>
+<h2 class="chap-title">The Return</h2>
+<div class="chap-orn">❧ ❧ ❧</div>
+</div>
+<p class="story-p drop-cap">John was fifty when he went back to Millbrook. The village had changed. The willows still hung over the water, but slower now.</p>
+<p class="story-p">Walking the road where he'd once run with scraped knees, he saw a figure. A woman. Familiar in her shoulders, the way she walked, the tilt of her head when she looked at a bird.</p>
+<p class="story-p">Edith.</p>
+<p class="story-p">She didn't recognize him. He was wearing his helmet, visor down, his face hidden by decades and a gray mustache. But she felt something. A strangeness in her chest. The posture, the movement — familiar like a song she'd forgotten the words to. She almost turned. Almost spoke.</p>
+<p class="story-p">She didn't.</p>
+<p class="story-p">And John? He saw her. Knew her instantly. The girl by the well. The <em>"never mind."</em> The door he'd closed. He kept walking. Didn't lift his visor. Didn't say her name.</p>
+<p class="story-p">Two strangers on a village road, carrying the same ghost between them.</p>
+<div class="divider-line">* * *</div>
+<p class="story-p">The willows wept. The water bent slow.</p>
+<p class="story-p">And Sir John of Thornwick walked on.</p>
+<div class="page-num">5</div>
+</div>
+
+<div class="book-page" data-mpage="7">
+<div class="the-end-inner">
+<div class="end-orn">❦ ❦ ❦</div>
+<p class="end-text-big">Finis</p>
+<div class="chap-orn">❧ ❧ ❧</div>
+<p class="end-sub">Here Endeth the Chronicle</p>
+<p style="color:#5c4a32;font-size:0.85em;margin-top:30px;font-style:italic;line-height:1.7">He learned to wear armor before he learned to wear his own heart.<br>And by the time he understood what he had lost,<br>the doors had all closed,<br>and the road stretched on<br>into the willows.</p>
+<div class="cover-orn" style="margin-top:40px">❦ ❦ ❦</div>
+</div>
+<div class="page-num">vi</div>
+</div>
+
+<div class="nav-box">
+<button class="nav-btn-inner" id="mPrev" onclick="changePage('medieval',-1)">Previous</button>
+<span class="page-ind" id="mInd">Page i of vi</span>
+<button class="nav-btn-inner next" id="mNext" onclick="changePage('medieval',1)">Next</button>
+</div>
+
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- ===== VIEW 3: PIRATE READER ===== -->
+<div class="view" id="view-pirate">
+<div class="reader-view theme-pirate">
+<header class="reader-header">
+<button class="back-btn" onclick="backToLibrary()">← Return to Library</button>
+<div class="book-crest">⚓</div>
+<h1 class="reader-title">The Story of Captain John of Thornwick</h1>
+<p class="reader-subtitle">A Pirate's Log</p>
+<div class="reader-divider">⚓ ⚓ ⚓</div>
+</header>
+<div class="book-container">
+<div class="book-outer">
+<div class="pages-inner" id="pirate-pages">
+
+<div class="book-page active" data-ppage="1">
+<div class="cover-inner">
+<div class="cover-orn">≋ ≋ ≋</div>
+<div class="cover-crest-lg">☠</div>
+<h1 class="cover-title-big">The Story of<br>Captain John of Thornwick</h1>
+<p class="cover-sub">A Pirate's Log</p>
+<div class="cover-div">⚓ ⚓ ⚓</div>
+<p style="color:#3a5068;font-style:italic;font-size:0.9em">Being the True Account of a Man Who Chased Ghosts<br>Across the Seven Seas and Called It Love</p>
+<div class="cover-div">⚓ ⚓ ⚓</div>
+<p class="cover-yr">Anno Domini MDCCXXIV</p>
+<div class="cover-orn" style="margin-top:30px">≋ ≋ ≋</div>
+</div>
+<div class="page-num">i</div>
+</div>
+
+<div class="book-page" data-ppage="2">
+<div class="chap-header">
+<p class="chap-num">Part the First</p>
+<h2 class="chap-title">Scarlett and Layla</h2>
+<div class="chap-orn">⚓ ⚓ ⚓</div>
+</div>
+<p class="story-p drop-cap">John had watched her for a year. A pirate so eccentric the seas themselves seemed to bend around her. He memorized her movements, her patterns, the way she commanded the wind. But she was untouchable — a legend painted on distant sails.</p>
+<p class="story-p">He gave up. <em>Surely we won't end up on the same vessel next season, right?</em></p>
+<p class="story-p">Then — boom. Fate threw them together on the same ship. Same crew. Same deck. John nearly capsized.</p>
+<p class="story-p">She came aboard his quarters for a hunt — a council of maps — with other crewmates in tow. The air thick with tension. He tried to speak, but words failed him. When she left that night, he thought of nothing else.</p>
+<p class="story-p">He found her signal, sent messages in their native tongue. She replied in riddles: <em>"How durst thou speak my name, ere thou hast declared thine own?"</em> He made her guess. She did. They waved across the deck.</p>
+<p class="story-p">And then — everything. They hunted treasure together daily — government contracts, charts, navigation. Even when thrown to different crews, they still consulted each other, still shared the spoils. She painted him, too — not as he was, but as the ideal pirate she saw in her head. The ship's artist, capturing ghosts.</p>
+<div class="page-num">1</div>
+</div>
+
+<div class="book-page" data-ppage="3">
+<div class="chap-header">
+<p class="chap-num">Part the First</p>
+<h2 class="chap-title">Scarlett and Layla <span style="font-size:0.6em;color:#5a7088">— continued</span></h2>
+<div class="chap-orn">⚓ ⚓ ⚓</div>
+</div>
+<p class="story-p drop-cap">Every morning, every day, they sailed together. He thought the treasure was real.</p>
+<p class="story-p">Two months in, the storms came. Scarlett pulled back, distant, cold. John, desperate for anchor, found Layla in a harbor across the Pacific. Warmth itself — a tavern keeper who always had an ear, always had extra rum, always had time for his stories.</p>
+<p class="story-p">He told himself she was backup. Insurance. A port to dock in if Scarlett's ship sailed forever. But he never used her. Never even tried. He was too busy chasing the ghost, too obsessed with the legend, to see the woman right in front of him.</p>
+<p class="story-p">Still, he came to Layla when the storms raged. Cried about mermaids who loved attention from other pirates. She listened. Gave him maps when he was lost. Fed him when he was hungry. Even helped him read foreign charts — navigation in tongues he didn't know.</p>
+<p class="story-p">He never saw her. Not really. She was the tavern, not the woman. The port, not the destination. The backup plan he never activated.</p>
+<p class="story-p">Then he caught Scarlett — basking in the attention of other pirates, pulling them into her orbit as she had pulled him. He was young. Naive. He gave her chance after chance, hoping the map led somewhere.</p>
+<div class="page-num">2</div>
+</div>
+
+<div class="book-page" data-ppage="4">
+<div class="chap-header">
+<p class="chap-num">Part the First</p>
+<h2 class="chap-title">Scarlett and Layla <span style="font-size:0.6em;color:#5a7088">— concluded</span></h2>
+<div class="chap-orn">⚓ ⚓ ⚓</div>
+</div>
+<p class="story-p drop-cap">He confessed. She rejected him softly — <em>just friends, mate</em> — but the next dawn, she pulled him back with smiles and shared hunts. He wasted three more months hoping, his body burning with stress while she felt nothing.</p>
+<p class="story-p">He snapped. Cut the anchor. Let her figure out what he had carried. She tried to pull him back, tried to make amends, but he set his boundary: <em>just crewmates, nothing more.</em></p>
+<p class="story-p">By then, Layla had already closed her doors. Blocked him. Moved to a different shore. The backup plan had expired while he was still chasing the ghost.</p>
+<p class="story-p">He never paid his tab.</p>
+<p class="story-p">Now he and Scarlett sail the same waters, share the same deck, but he feels nothing. Apathy. The pedestal crumbled into the sea. The whole fleet had shipped them together. The shanties still echo. But the treasure was fool's gold.</p>
+<p class="story-p">And the tavern? Closed. The woman who would have listened? Gone. He had planned to use her and never did, which somehow felt worse.</p>
+<div class="page-num">3</div>
+</div>
+
+<div class="book-page" data-ppage="5">
+<div class="chap-header">
+<p class="chap-num">Part the Second</p>
+<h2 class="chap-title">The Navigator's Guild</h2>
+<div class="chap-orn">⚓ ⚓ ⚓</div>
+</div>
+<p class="story-p drop-cap">John had been at the Guild for four months when he first saw Joan.</p>
+<p class="story-p">Not that he hadn't seen her before. She was there, at the academy where young sailors learned to read stars and speak in tongues not their own. But for four months, he had only watched. Built her in his head like a ship he'd never boarded. The governor's daughter. Warm, luminous, everything he thought he needed after losing the legend.</p>
+<p class="story-p">He had learned his craft from Scarlett. The pirate who taught him to navigate by instinct, to speak like a man who belonged on the water. At the Guild, his skills made him remarkable. The quiet one who never took the spotlight because he was already too bright for it.</p>
+<p class="story-p">It was in those early weeks that he first noticed Mary. Not as a woman — just as a presence. She dropped her compass once, and he picked it up. No reason. No expectation. Just the reflex of a man who had once been kind. Later, she asked what <em>"silt"</em> meant. The word for mud that gathers at the bottom of harbors. The instructor had no answer. John did. <em>"Mud,"</em> he said.</p>
+<p class="story-p">Maybe that was when it started for her. He would never know.</p>
+<div class="page-num">4</div>
+</div>
+
+<div class="book-page" data-ppage="6">
+<div class="chap-header">
+<p class="chap-num">Part the Second</p>
+<h2 class="chap-title">The Navigator's Guild <span style="font-size:0.6em;color:#5a7088">— continued</span></h2>
+<div class="chap-orn">⚓ ⚓ ⚓</div>
+</div>
+<p class="story-p drop-cap">Month two. John had built Joan into something she was not. An ideal. A painting more detailed than any chart. He rehearsed conversations that never happened. Counted her glances. Monitored which way her boots pointed when she stood near him. All the while, Mary was there. Brushing his leg as she passed. Finding reasons to be close. He pretended not to see. Acted friendly when he had to.</p>
+<p class="story-p">The Guild held a feast in the galley. A cooking session. In the waiting room, Joan called him over. Made him guess what they were preparing. He sat beside her when they moved to the kitchen, and Mary came late, trying to find a place at his side. But his eyes were on Joan. They joked. Laughed. Talked until the provisions were ready. Mary and Joan argued over who would cook. John watched Joan. Mary made sure he saw her cooking style.</p>
+<p class="story-p">He was going to ask for her mail that day. The way sailors pass notes across water. But he didn't have the courage. Rescheduled for the next week.</p>
+<p class="story-p">When he finally did, she took half a day to reply. He knew then. Knew she wasn't interested. But he kept sending mail. Kept chasing. Kept being available. She told him it was just her style. Slow. Deliberate. Nothing personal.</p>
+<div class="page-num">5</div>
+</div>
+
+<div class="book-page" data-ppage="7">
+<div class="chap-header">
+<p class="chap-num">Part the Second</p>
+<h2 class="chap-title">The Navigator's Guild <span style="font-size:0.6em;color:#5a7088">— continued</span></h2>
+<div class="chap-orn">⚓ ⚓ ⚓</div>
+</div>
+<p class="story-p drop-cap">A month and two weeks later, against all odds, they were paired to chart a course together. Just the two of them, mapping waters no one had sailed. She was extraordinary. Showed him her raw, unguarded self — the version she didn't show the fleet. He mistook it for love.</p>
+<p class="story-p">After they passed flawlessly, he asked her to walk with him. She said yes, but she was busy. He carried the conversation for a week, chasing her across the deck, until she finally agreed.</p>
+<p class="story-p">The walk was meant for nine bells. He sent mail the night before. She didn't answer until six. By then, he was already walking the shore, thinking of her like a man thinks of water in a drought. He turned his homing pigeon off. Halfway through, he saw her reply: <em>"Why not now?"</em></p>
+<p class="story-p">He was already in front of her quarters.</p>
+<p class="story-p">She took twenty minutes to ready herself. Then they walked. Talked of young things — though at sea, they were not young, just souls not yet worn. She mentioned she had checked his crew roster. Seen a witch doctor among his men. Told him of her friend's father, killed in first-degree murder. Of her birthday. Of how she walked the shore often, how she went out with her companions. Basic things. He listened. Laughed. Told a few stories of his own.</p>
+<div class="page-num">6</div>
+</div>
+
+<div class="book-page" data-ppage="8">
+<div class="chap-header">
+<p class="chap-num">Part the Second</p>
+<h2 class="chap-title">The Navigator's Guild <span style="font-size:0.6em;color:#5a7088">— concluded</span></h2>
+<div class="chap-orn">⚓ ⚓ ⚓</div>
+</div>
+<p class="story-p drop-cap">He walked her home. She worried she had led him astray, made him go out of his way. He told her no. He couldn't leave a woman alone after walking together. That would be careless. She cared about him. He cared about them.</p>
+<p class="story-p">They went to the Guild the next day like nothing had happened.</p>
+<p class="story-p">But something had. She became self-conscious. Realized he had fallen hard. Started backing away, still talking, still friendly, but distant in the ways that matter. And John, in his obsession, forgot Mary entirely. She was still there, watching. He didn't know.</p>
+<p class="story-p">He noticed the retreat. Stopped chasing. Mirrored her distance. She pointed it out — the third time — asked if he was sulking. He wasn't. Sulking is a cry for attention. He was simply giving back what she gave.</p>
+<p class="story-p">In the second month, he confessed. She rejected him gently. He kept talking for another week, then gave up: just crewmates, nothing more. For a few seconds, she was confused. Why had he stopped talking daily?</p>
+<p class="story-p">Then he looked at Mary. Really looked at her. Frowned. Confused. Desperate. She noticed — she had noticed when he shaved his beard after two years of growth. The only one who did. Joan never saw.</p>
+<p class="story-p">And he remembered Layla. The tavern keeper who had listened while he chased ghosts. He would not do that to Mary. Would not use her as rum for his wounds. So he did nothing. Let her sail on, unchosen, unknowing that he had considered her and still walked away.</p>
+<div class="page-num">7</div>
+</div>
+
+<div class="book-page" data-ppage="9">
+<div class="the-end-inner">
+<div class="end-orn">≋ ≋ ≋</div>
+<p class="end-text-big">The Log Closes</p>
+<div class="chap-orn">⚓ ⚓ ⚓</div>
+<p class="end-sub">Here Endeth the Account</p>
+<p style="color:#3a5068;font-size:0.85em;margin-top:30px;font-style:italic;line-height:1.7">John still sails. Still chases. Still puts pedestals where women stand.<br>The governor's daughter married well.<br>And Mary — ambitious, observant, kind Mary —<br>is somewhere studying medicine,<br>probably not thinking of him at all.</p>
+<p style="color:#1a2332;font-size:0.9em;margin-top:20px;font-weight:600">He is the pirate who chased ghosts and called it love.</p>
+<div class="cover-orn" style="margin-top:40px">≋ ≋ ≋</div>
+</div>
+<div class="page-num">viii</div>
+</div>
+
+<div class="nav-box">
+<button class="nav-btn-inner" id="pPrev" onclick="changePage('pirate',-1)">Previous</button>
+<span class="page-ind" id="pInd">Page i of viii</span>
+<button class="nav-btn-inner next" id="pNext" onclick="changePage('pirate',1)">Next</button>
+</div>
+
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+// ===== VIEW SYSTEM =====
+function showView(viewId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+    window.scrollTo(0, 0);
+}
+
+function openBook(book) {
+    if (book === 'medieval') {
+        showView('view-medieval');
+        resetBook('medieval');
+    } else if (book === 'pirate') {
+        showView('view-pirate');
+        resetBook('pirate');
+    }
+}
+
+function backToLibrary() {
+    showView('view-library');
+}
+
+// ===== PAGE NAVIGATION =====
+const bookState = {
+    medieval: { current: 1, total: 7, labels: ['i','1','2','3','4','5','vi'], prefix: 'mpage', prevId: 'mPrev', nextId: 'mNext', indId: 'mInd' },
+    pirate: { current: 1, total: 9, labels: ['i','1','2','3','4','5','6','7','viii'], prefix: 'ppage', prevId: 'pPrev', nextId: 'pNext', indId: 'pInd' }
+};
+
+function changePage(book, dir) {
+    const s = bookState[book];
+    const newPage = s.current + dir;
+    if (newPage < 1 || newPage > s.total) return;
+
+    document.querySelector(`#view-${book} .book-page[data-${s.prefix}="${s.current}"]`).classList.remove('active');
+    s.current = newPage;
+    document.querySelector(`#view-${book} .book-page[data-${s.prefix}="${s.current}"]`).classList.add('active');
+
+    document.getElementById(s.prevId).disabled = s.current === 1;
+    document.getElementById(s.nextId).disabled = s.current === s.total;
+    document.getElementById(s.indId).textContent = `Page ${s.labels[s.current-1]} of ${s.labels[s.total-1]}`;
+}
+
+function resetBook(book) {
+    const s = bookState[book];
+    document.querySelector(`#view-${book} .book-page[data-${s.prefix}="${s.current}"]`).classList.remove('active');
+    s.current = 1;
+    document.querySelector(`#view-${book} .book-page[data-${s.prefix}="${s.current}"]`).classList.add('active');
+    document.getElementById(s.prevId).disabled = true;
+    document.getElementById(s.nextId).disabled = false;
+    document.getElementById(s.indId).textContent = `Page ${s.labels[0]} of ${s.labels[s.total-1]}`;
+}
+
+// ===== PARTICLES =====
+const pc = document.getElementById('particles');
+for (let i = 0; i < 30; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDelay = Math.random() * 15 + 's';
+    p.style.animationDuration = (10 + Math.random() * 10) + 's';
+    p.style.width = (1 + Math.random() * 2) + 'px';
+    p.style.height = p.style.width;
+    pc.appendChild(p);
+}
+
+// ===== 3D TILT =====
+document.querySelectorAll('.book-card').forEach(card => {
+    card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const cx = rect.width / 2;
+        const cy = rect.height / 2;
+        card.querySelector('.book-3d').style.transform = `rotateX(${(y-cy)/15}deg) rotateY(${(cx-x)/15}deg)`;
+    });
+    card.addEventListener('mouseleave', () => {
+        card.querySelector('.book-3d').style.transform = 'rotateX(0) rotateY(0)';
+    });
+});
+</script>
+
+</body>
+</html>
